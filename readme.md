@@ -20,8 +20,8 @@ Its features include: -
 
 ## Installation
 
-This fork includes an experimental **Classic / Enhanced** waveform selector in
-the Activity tab. Classic is the default. Enhanced conditions amplitude rises
+This fork includes an experimental **Classic / Smooth** waveform selector in
+the Activity tab. Classic is the default. Smooth conditions amplitude rises
 and frequency transitions; it does not reproduce the named X-Toys audio patterns.
 See [the implementation and comparison plan](docs/enhanced-activity-plan.md)
 for behavior, validation, and the remaining X-Toys comparison work.
@@ -35,7 +35,7 @@ official Howl and this fork can coexist. Settings, permissions, and imported-fil
 access are separate; configure the fork independently. Disconnect the Coyote
 from one app before connecting it to the other. The fork's debug APK is built at
 `app/build/outputs/apk/debug/app-debug.apk`; the upstream download below installs
-official Howl and does not contain this fork's Enhanced mode.
+official Howl and does not contain this fork's Smooth mode.
 
 A pre-built APK file for the latest version can be <a href="https://github.com/Amethyst-Sysadmin/Howl/releases/latest/download/howl.apk">found here</a>. You simply need to install the APK file on your Android device.
 
