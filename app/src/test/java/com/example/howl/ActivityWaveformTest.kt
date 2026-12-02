@@ -5,6 +5,15 @@ import org.junit.Test
 import kotlin.random.Random
 
 class ActivityWaveformTest {
+    @Test fun smoothLabelPreservesExistingSavedSelections() {
+        val adapter = EnumAdapter(ActivityWaveformMode.entries.toTypedArray())
+        assertEquals("Smooth", ActivityWaveformMode.ENHANCED.displayName)
+        assertEquals(ActivityWaveformMode.ENHANCED, adapter.deserialise("ENHANCED"))
+        assertEquals("ENHANCED", adapter.serialise(ActivityWaveformMode.ENHANCED))
+        assertEquals(ActivityWaveformMode.CLASSIC, adapter.deserialise("CLASSIC"))
+        assertEquals("Classic", ActivityWaveformMode.CLASSIC.displayName)
+    }
+
     private val target = Pulse(1f, 0.6f, 0.8f, 0.2f)
 
     @Test fun classicPassesTheOriginalPulseThroughExactly() {
@@ -15,7 +24,7 @@ class ActivityWaveformTest {
             conditioner.process(target, 0.025))
     }
 
-    @Test fun calibrationBypassesEnhancedAndClearsState() {
+    @Test fun calibrationBypassesSmoothAndClearsState() {
         val conditioner = ActivityWaveformConditioner()
         repeat(20) { conditioner.process(target, 0.025) }
         assertSame(target, conditioner.process(target, 0.025,

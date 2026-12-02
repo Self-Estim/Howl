@@ -17,8 +17,8 @@ Its features include: -
 
 ## Installation
 
-This fork includes an experimental **Classic / Enhanced** waveform selector in
-the Activity tab. Classic is the default. Enhanced conditions amplitude rises
+This fork includes an experimental **Classic / Smooth** waveform selector in
+the Activity tab. Classic is the default. Smooth conditions amplitude rises
 and frequency transitions; it does not reproduce X-Toys' proprietary patterns.
 See [the implementation and comparison plan](docs/enhanced-activity-plan.md)
 for behavior, validation, and the remaining X-Toys comparison work.

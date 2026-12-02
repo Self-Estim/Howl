@@ -5,7 +5,8 @@ import kotlin.math.min
 
 enum class ActivityWaveformMode(val displayName: String) {
     CLASSIC("Classic"),
-    ENHANCED("Enhanced")
+    // Keep the persisted name so existing installations retain their selected mode.
+    ENHANCED("Smooth")
 }
 
 /**

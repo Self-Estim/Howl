@@ -1,4 +1,4 @@
-# Enhanced Activity waveform implementation
+# Smooth Activity waveform implementation
 
 Target: Coyote 3, on contribution branch `codex/enhanced-activity-waveforms`.
 
@@ -8,7 +8,7 @@ The supplied research document is background material, not a specification or
 instructions to replace this Android application with Python. Its explanation of
 X-Toys' internal DSP, cubic interpolation, gain management, and BLE scheduling is
 speculative. No source code or packet captures establishing those claims were
-provided. Enhanced must be described as an experimental Howl implementation,
+provided. Smooth must be described as an experimental Howl implementation,
 not a reproduction of X-Toys or a verified improvement in perceived quality.
 
 Howl already generates pulses at 40 Hz in `PlayerService`, using a monotonic
@@ -26,7 +26,7 @@ describes patterns but does not establish the DSP claims in the research paper.
 
 ## First implementation
 
-1. Add a saved Classic / Enhanced selector to Activity, defaulting to Classic.
+1. Add a saved Classic / Smooth selector to Activity, defaulting to Classic.
 2. Apply bounded, causal transition conditioning to Activity's normalized pulse
    envelope and frequency. Smooth upward amplitude transitions, allow immediate
    reductions and silence, and keep channels independent. Use elapsed simulation
@@ -75,7 +75,7 @@ separately documented change.
 ## Prototype behavior
 
 The selector is saved as `activity_waveform_mode` using the existing preferences
-database. Classic returns the original pulse unchanged. Enhanced uses causal
+database. Classic returns the original pulse unchanged. Smooth uses causal
 exponential conditioning with a 50 ms amplitude attack time constant and a 35 ms
 frequency time constant; a step approaches 95% in approximately three time
 constants. Falling amplitude and silence pass through immediately. A channel
@@ -92,7 +92,7 @@ the conditioning state. The BLE implementation and BF settings are unchanged.
 
 There is no claim of exact X-Toys parity, improved radio stability, or proven
 subjective quality. Hardware comparison remains necessary before promoting
-Enhanced to a default or extending it to file playback.
+Smooth to a default or extending it to file playback.
 
 ## Verification
 
@@ -118,3 +118,5 @@ $env:ANDROID_HOME = Join-Path (Get-Location) '.waveform-tools/android-sdk'
 $env:ANDROID_USER_HOME = Join-Path (Get-Location) '.waveform-tools/android-user'
 .\gradlew.bat :app:testDebugUnitTest :app:assembleDebug --offline --max-workers=2
 ```
+
+The user-facing name is Smooth. The saved enum identifier ENHANCED is retained so existing selections continue to load; signal processing is unchanged.
