@@ -242,9 +242,12 @@ object Prefs {
     // Activity related (global)
     val activityChangeProbability = register("activity_change_prob", 0.0f, FloatAdapter)
     val activityExcludedFromRandom = register("activity_excluded_from_random", listOf(ActivityType.CALIBRATE_POWER, ActivityType.CALIBRATE_FREQ,
-        ActivityType.CALIBRATE_POSITION), EnumListAdapter(ActivityType.entries.toTypedArray()))
+        ActivityType.CALIBRATE_POSITION, ActivityType.COWBOY), EnumListAdapter(ActivityType.entries.toTypedArray()))
 
     // Activity related (individual activity options)
+    val activityCowboySettings = register("activity_cowboy_settings", CowboySettings(), CowboySettingsAdapter)
+    // Separate opt-in also protects installations with an older saved exclusion list.
+    val activityCowboyRandomEnabled = register("activity_cowboy_random_enabled", false, BooleanAdapter)
     val activityVibePulseDutyCycle = register("activity_vibe_pulse_duty_cycle", 1.0f, FloatAdapter)
     val activityVibePulseTime = register("activity_vibe_pulse_time", 0.3f, FloatAdapter)
     val activityVibeHoldProbability = register("activity_vibe_hold_probability", 0.25f, FloatAdapter)
