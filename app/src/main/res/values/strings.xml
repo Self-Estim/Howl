@@ -1,4 +1,4 @@
 <resources>
-    <string name="app_name">Howl Waveform</string>
-    <string name="audio_playback_attribution">Howl Waveform</string>
+    <string name="app_name">Waveform</string>
+    <string name="audio_playback_attribution">Waveform</string>
 </resources>

@@ -1,4 +1,7 @@
-# Howl
+# Waveform
+
+Experimental fork of [Howl](https://github.com/Amethyst-Sysadmin/Howl).
+The original project's description and attribution are retained below.
 
 > [!CAUTION]
 > **IMPORTANT DISCLAIMER** Howl is a free hobbyist app that carries no warranty, and we accept no liability. Any use of the app and any use of electronic stimulation ("estim") devices is at your own risk.
@@ -23,7 +26,11 @@ and frequency transitions; it does not reproduce the named X-Toys audio patterns
 See [the implementation and comparison plan](docs/enhanced-activity-plan.md)
 for behavior, validation, and the remaining X-Toys comparison work.
 
-Fork builds install as **Howl Waveform** (`com.example.howl.waveform`), so the
+The combined test build also includes [Cowboy](docs/cowboy-activity.md), an
+experimental Activity with continuous travel and live texture controls.
+See [debug build notes](docs/debug-build.md) for the combined APK's identity.
+
+Fork builds install as **Waveform** (`com.example.howl.waveform`), so the
 official Howl and this fork can coexist. Settings, permissions, and imported-file
 access are separate; configure the fork independently. Disconnect the Coyote
 from one app before connecting it to the other. The fork's debug APK is built at
