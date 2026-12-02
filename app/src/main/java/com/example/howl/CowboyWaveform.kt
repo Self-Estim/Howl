@@ -1,6 +1,7 @@
 package com.example.howl
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerialName
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.exp
@@ -35,12 +36,18 @@ data class CowboySettings(
     val frequencyHigh: Double = 1.0,
     val envelope: CowboyEnvelope = CowboyEnvelope.CONSISTENT,
     val envelopeDepth: Double = 0.15,
-    val squeezeStrength: Double = 0.25,
-    val squeezeOffset: Double = 0.15,
-    val squeezeFrequency: Double = 0.35,
-    val squeezeDepth: Double = 0.25,
+    // Preserve the first APK's serialized keys while using Tightness in code and UI.
+    @SerialName("squeezeStrength")
+    val tightnessStrength: Double = 0.25,
+    @SerialName("squeezeOffset")
+    val tightnessOffset: Double = 0.15,
+    @SerialName("squeezeFrequency")
+    val tightnessFrequency: Double = 0.35,
+    @SerialName("squeezeDepth")
+    val tightnessDepth: Double = 0.25,
     val mix: CowboyMix = CowboyMix.BLENDED,
     val alternationRate: Double = 2.0,
+    val turnaroundTime: Double = 0.12,
 ) {
     fun bounded() = copy(
         start = start.limit(0.0, 1.0, 0.0), end = end.limit(0.0, 1.0, 1.0),
@@ -53,27 +60,35 @@ data class CowboySettings(
         frequencyLow = frequencyLow.limit(0.0, 1.0, 0.5),
         frequencyHigh = frequencyHigh.limit(0.0, 1.0, 0.5),
         envelopeDepth = envelopeDepth.limit(0.0, 1.0, 0.0),
-        squeezeStrength = squeezeStrength.limit(0.0, 1.0, 0.0),
-        squeezeOffset = squeezeOffset.limit(-0.5, 0.5, 0.0),
-        squeezeFrequency = squeezeFrequency.limit(0.0, 1.0, 0.5),
-        squeezeDepth = squeezeDepth.limit(0.0, 1.0, 0.0),
+        tightnessStrength = tightnessStrength.limit(0.0, MAX_TIGHTNESS, 0.0),
+        tightnessOffset = tightnessOffset.limit(-0.5, 0.5, 0.0),
+        tightnessFrequency = tightnessFrequency.limit(0.0, 1.0, 0.5),
+        tightnessDepth = tightnessDepth.limit(0.0, 1.0, 0.0),
         alternationRate = alternationRate.limit(0.5, 8.0, 2.0),
+        turnaroundTime = turnaroundTime.limit(0.02, 1.0, 0.12),
     )
 
     companion object {
         const val MIN_SPEED = 0.005
         const val MAX_SPEED = 3.0
+        const val MAX_TIGHTNESS = 4.0
     }
 }
 
 private fun Double.limit(low: Double, high: Double, fallback: Double): Double =
     if (isFinite()) coerceIn(low, high) else fallback
 
+enum class CowboyDirection(val displayName: String) {
+    TOWARD_A("Toward A"), TOWARD_B("Toward B"), STATIONARY("Fixed position")
+}
+
 /** Kept independent of Pulse so Cowboy can also be adopted without the Smooth feature. */
 data class CowboyFrame(
     val ampA: Float = 0f, val ampB: Float = 0f,
     val freqA: Float = 0f, val freqB: Float = 0f,
-    val glidePosition: Double = 0.0, val squeezePosition: Double = 0.0,
+    val glidePosition: Double = 0.0, val tightnessPosition: Double = 0.0,
+    val direction: CowboyDirection = CowboyDirection.STATIONARY,
+    val speed: Double = 0.0,
 )
 
 /**
@@ -93,15 +108,16 @@ class CowboyWaveform(
     private var variation = 0.0
     private var variationTime = 0.0
     private var envelopeValue = 1.0
-    private var offsetPresence = min(1.0, min(current.squeezeStrength, current.glideStrength) / 0.05)
+    private var offsetPresence = min(1.0, min(current.tightnessStrength, current.glideStrength) / 0.05)
     private var mixPhase = 0.0
     private var alternationAmount = if (current.mix == CowboyMix.ALTERNATING) 1.0 else 0.0
+    private var lastFrame = CowboyFrame()
 
     fun step(deltaTime: Double, requested: CowboySettings, positionalCurve: Double): CowboyFrame {
         // PlayerService supplies zero elapsed time on playback start/resume.
         if (!deltaTime.isFinite() || deltaTime <= 0.0) {
             current = current.copy(level = 0.0)
-            return CowboyFrame()
+            return lastFrame.copy(ampA = 0f, ampB = 0f)
         }
         // A stalled player must not jump several strokes ahead when it recovers.
         val dt = min(deltaTime, 0.1)
@@ -135,57 +151,71 @@ class CowboyWaveform(
             start = move(current.start, target.start), end = move(current.end, target.end),
             level = strength(current.level, target.level),
             glideStrength = strength(current.glideStrength, target.glideStrength),
-            squeezeStrength = strength(current.squeezeStrength, target.squeezeStrength),
+            tightnessStrength = strength(current.tightnessStrength, target.tightnessStrength),
             frequencyLow = move(current.frequencyLow, target.frequencyLow),
             frequencyHigh = move(current.frequencyHigh, target.frequencyHigh),
             envelopeDepth = move(current.envelopeDepth, target.envelopeDepth),
-            squeezeOffset = move(current.squeezeOffset, target.squeezeOffset),
-            squeezeFrequency = move(current.squeezeFrequency, target.squeezeFrequency),
-            squeezeDepth = move(current.squeezeDepth, target.squeezeDepth),
+            tightnessOffset = move(current.tightnessOffset, target.tightnessOffset),
+            tightnessFrequency = move(current.tightnessFrequency, target.tightnessFrequency),
+            tightnessDepth = move(current.tightnessDepth, target.tightnessDepth),
             alternationRate = move(current.alternationRate, target.alternationRate),
+            turnaroundTime = move(current.turnaroundTime, target.turnaroundTime),
         )
 
-        // Cosine has zero velocity at both reversals, without any hold interval.
-        val stroke = (1.0 - cos(2.0 * PI * phase)) / 2.0
+        // A near-constant-speed stroke with short rounded turns, rather than slowing
+        // through a broad cosine arc. Both half-cycles explicitly traverse the same path
+        // in opposite directions. Rounding is timed in seconds, not a fraction that
+        // grows into a long apparent pause when the stroke speed is very low.
+        val rawStroke = if (phase < 0.5) phase * 2.0 else (1.0 - phase) * 2.0
+        val turn = (current.turnaroundTime * currentSpeed * 2.0).coerceIn(0.0001, 0.25)
+        fun roundStart(t: Double) = (t - turn / PI * sin(PI * t / turn)) / 2.0
+        val stroke = when {
+            rawStroke < turn -> roundStart(rawStroke) / (1.0 - turn)
+            rawStroke > 1.0 - turn -> 1.0 - roundStart(1.0 - rawStroke) / (1.0 - turn)
+            else -> (rawStroke - turn / 2.0) / (1.0 - turn)
+        }.coerceIn(0.0, 1.0)
         val rawPosition = current.start + (current.end - current.start) * stroke
         // Shrink the shared path instead of clipping one component at an endpoint.
         // Both components retain the same velocity and a fixed signed separation.
         // Fade the offset out when either component is being removed.
         offsetPresence = move(offsetPresence,
-            min(1.0, min(current.squeezeStrength, current.glideStrength) / 0.05))
-        val offset = current.squeezeOffset * offsetPresence
+            min(1.0, min(current.tightnessStrength, current.glideStrength) / 0.05))
+        val offset = current.tightnessOffset * offsetPresence
         val lower = max(0.0, -offset)
         val upper = min(1.0, 1.0 - offset)
         val glidePosition = lower + (upper - lower) * rawPosition
-        val squeezePosition = glidePosition + offset
+        val tightnessPosition = glidePosition + offset
 
         // Envelope changes are crossfaded too; selecting an option cannot introduce
         // an instantaneous step. Every envelope remains nonzero at the reversals.
         val targetEnvelope = envelope(target.envelope, stroke)
         envelopeValue = move(envelopeValue, targetEnvelope)
         val glideEnvelope = 1.0 - current.envelopeDepth * (1.0 - envelopeValue)
-        val squeezeEnvelope = 1.0 - current.squeezeDepth * (1.0 - sin(PI * stroke).pow(2))
+        // Keep a sustained component at reversals even at maximum modulation depth.
+        // A full-depth envelope formerly fell to zero and could hide the return stroke.
+        val tightnessEnvelope = 1.0 - 0.4 * current.tightnessDepth *
+            (1.0 - sin(PI * stroke).pow(2))
         mixPhase = (mixPhase + dt * current.alternationRate) % 1.0
         val alternate = target.mix == CowboyMix.ALTERNATING &&
-            current.glideStrength > 0.0 && current.squeezeStrength > 0.0
+            current.glideStrength > 0.0 && current.tightnessStrength > 0.0
         alternationAmount = move(alternationAmount, if (alternate) 1.0 else 0.0)
         val gate = (1.0 + cos(2.0 * PI * mixPhase)) / 2.0
         // Alternating mode preserves each texture at the extremes of the crossfade,
         // instead of always averaging their frequencies. No square-wave switching.
         val glide = current.glideStrength * glideEnvelope *
             (1.0 - alternationAmount * (1.0 - gate))
-        val squeeze = current.squeezeStrength * squeezeEnvelope *
+        val tightness = current.tightnessStrength * tightnessEnvelope *
             (1.0 - alternationAmount * gate)
         // Normalize by the configured contributions, not their instantaneous envelopes:
         // pressure modulation must remain visible instead of being normalized away.
-        val denominator = max(1.0, current.glideStrength + current.squeezeStrength)
+        val denominator = max(1.0, current.glideStrength + current.tightnessStrength)
         val curve = positionalCurve.limit(0.1, 1.0, 0.5)
         fun pan(position: Double, channelA: Boolean) =
             (if (channelA) 1.0 - position else position).coerceIn(0.0, 1.0).pow(curve)
         val glideA = glide * pan(glidePosition, true)
         val glideB = glide * pan(glidePosition, false)
-        val squeezeA = squeeze * pan(squeezePosition, true)
-        val squeezeB = squeeze * pan(squeezePosition, false)
+        val tightnessA = tightness * pan(tightnessPosition, true)
+        val tightnessB = tightness * pan(tightnessPosition, false)
         val glideFreqA = current.frequencyLow +
             (current.frequencyHigh - current.frequencyLow) * glidePosition
         // Match Infinite Licks' small A/B frequency difference at the default range.
@@ -193,14 +223,21 @@ class CowboyWaveform(
         val glideFreqB = lowB + (current.frequencyHigh - lowB) * glidePosition
         fun frequency(g: Double, s: Double, f: Double): Float =
             if (g + s == 0.0) f.toFloat() else
-                ((g * f + s * current.squeezeFrequency) / (g + s)).coerceIn(0.0, 1.0).toFloat()
-        return CowboyFrame(
-            ampA = (current.level * (glideA + squeezeA) / denominator).coerceIn(0.0, 1.0).toFloat(),
-            ampB = (current.level * (glideB + squeezeB) / denominator).coerceIn(0.0, 1.0).toFloat(),
-            freqA = frequency(glideA, squeezeA, glideFreqA),
-            freqB = frequency(glideB, squeezeB, glideFreqB),
-            glidePosition = glidePosition, squeezePosition = squeezePosition,
+                ((g * f + s * current.tightnessFrequency) / (g + s)).coerceIn(0.0, 1.0).toFloat()
+        lastFrame = CowboyFrame(
+            ampA = (current.level * (glideA + tightnessA) / denominator).coerceIn(0.0, 1.0).toFloat(),
+            ampB = (current.level * (glideB + tightnessB) / denominator).coerceIn(0.0, 1.0).toFloat(),
+            freqA = frequency(glideA, tightnessA, glideFreqA),
+            freqB = frequency(glideB, tightnessB, glideFreqB),
+            glidePosition = glidePosition, tightnessPosition = tightnessPosition,
+            direction = when {
+                current.start == current.end -> CowboyDirection.STATIONARY
+                (phase < 0.5) == (current.end > current.start) -> CowboyDirection.TOWARD_B
+                else -> CowboyDirection.TOWARD_A
+            },
+            speed = currentSpeed,
         )
+        return lastFrame
     }
 
     private fun envelope(type: CowboyEnvelope, stroke: Double): Double = when (type) {
