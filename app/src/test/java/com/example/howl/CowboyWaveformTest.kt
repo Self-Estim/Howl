@@ -2,9 +2,7 @@ package com.example.howl
 
 import org.junit.Assert.*
 import org.junit.Test
-import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.cos
 import kotlin.math.sqrt
 import kotlin.random.Random
 
@@ -17,13 +15,13 @@ class CowboyWaveformTest {
     }
 
     @Test fun glideAloneMatchesInfiniteLicksPositionAndFrequencyMapping() {
-        val settings = CowboySettings(speed = 0.25, squeezeStrength = 0.0, level = 0.7)
+        val settings = CowboySettings(speed = 0.25, tightnessStrength = 0.0, level = 0.7)
         val engine = CowboyWaveform(settings)
         run(engine, settings, 20.0)
         repeat(160) {
             val f = engine.step(0.025, settings, 0.5)
-            val p = (1.0 - cos(2.0 * PI * engine.phase)) / 2.0
-            assertEquals(p, f.glidePosition, 1e-10)
+            val p = f.glidePosition
+            assertTrue(p in 0.0..1.0)
             assertEquals(0.7 * sqrt(1 - p), f.ampA.toDouble(), 1e-6)
             assertEquals(0.7 * sqrt(p), f.ampB.toDouble(), 1e-6)
             assertEquals(0.5 + p * 0.5, f.freqA.toDouble(), 1e-6)
@@ -32,7 +30,7 @@ class CowboyWaveformTest {
     }
 
     @Test fun speedMinimumCanTakeOneHundredSecondsPerStroke() {
-        val settings = CowboySettings(speed = CowboySettings.MIN_SPEED, squeezeStrength = 0.0)
+        val settings = CowboySettings(speed = CowboySettings.MIN_SPEED, tightnessStrength = 0.0)
         val engine = CowboyWaveform(settings)
         val end = run(engine, settings, 100.0)
         assertEquals(1.0, end.glidePosition, 1e-9)
@@ -40,7 +38,7 @@ class CowboyWaveformTest {
     }
 
     @Test fun reversalsAreContinuousWithoutSilentGaps() {
-        val settings = CowboySettings(speed = 0.25, squeezeStrength = 0.0)
+        val settings = CowboySettings(speed = 0.25, tightnessStrength = 0.0)
         val engine = CowboyWaveform(settings)
         run(engine, settings, 20.0)
         var previous = engine.step(0.025, settings, 0.5)
@@ -56,17 +54,17 @@ class CowboyWaveformTest {
 
     @Test fun pairedComponentsKeepTheirSeparationAndVelocityAtBothReversals() {
         for (offset in listOf(-0.5, -0.15, 0.0, 0.15, 0.5)) {
-            val settings = CowboySettings(speed = 0.25, squeezeOffset = offset)
+            val settings = CowboySettings(speed = 0.25, tightnessOffset = offset)
             val engine = CowboyWaveform(settings)
             var previous: CowboyFrame? = null
             repeat(320) {
                 val f = engine.step(0.025, settings, 0.5)
-                assertEquals(offset, f.squeezePosition - f.glidePosition, 1e-10)
+                assertEquals(offset, f.tightnessPosition - f.glidePosition, 1e-10)
                 assertTrue(f.glidePosition in -1e-10..1.0000000001)
-                assertTrue(f.squeezePosition in -1e-10..1.0000000001)
+                assertTrue(f.tightnessPosition in -1e-10..1.0000000001)
                 previous?.let { p ->
                     assertEquals(f.glidePosition - p.glidePosition,
-                        f.squeezePosition - p.squeezePosition, 1e-10)
+                        f.tightnessPosition - p.tightnessPosition, 1e-10)
                 }
                 previous = f
             }
@@ -111,13 +109,13 @@ class CowboyWaveformTest {
     }
 
     @Test fun eachComponentCanBeIsolatedOrMuted() {
-        val bothOff = CowboySettings(glideStrength = 0.0, squeezeStrength = 0.0)
+        val bothOff = CowboySettings(glideStrength = 0.0, tightnessStrength = 0.0)
         val engine = CowboyWaveform(bothOff)
         val off = run(engine, bothOff, 2.0)
         assertEquals(0f, off.ampA, 0f)
         assertEquals(0f, off.ampB, 0f)
-        val squeeze = bothOff.copy(squeezeStrength = 1.0, squeezeFrequency = 0.2)
-        val f = run(engine, squeeze, 6.0)
+        val tightness = bothOff.copy(tightnessStrength = 1.0, tightnessFrequency = 0.2)
+        val f = run(engine, tightness, 6.0)
         assertEquals(0.2f, f.freqA, 1e-6f)
         assertEquals(0.2f, f.freqB, 1e-6f)
         assertTrue(f.ampA + f.ampB > 0f)
@@ -127,19 +125,19 @@ class CowboyWaveformTest {
     }
 
     @Test fun endpointAndOffsetEditsBlendInsteadOfTeleporting() {
-        val settings = CowboySettings(speed = 0.005, squeezeOffset = 0.0)
+        val settings = CowboySettings(speed = 0.005, tightnessOffset = 0.0)
         val engine = CowboyWaveform(settings)
         val before = run(engine, settings, 2.0)
         val after = engine.step(0.025,
-            settings.copy(start = 1.0, end = 0.0, squeezeOffset = 0.5), 0.5)
+            settings.copy(start = 1.0, end = 0.0, tightnessOffset = 0.5), 0.5)
         assertTrue(abs(after.glidePosition - before.glidePosition) < 0.08)
-        assertTrue(abs(after.squeezePosition - before.squeezePosition) < 0.12)
+        assertTrue(abs(after.tightnessPosition - before.tightnessPosition) < 0.12)
     }
 
     @Test fun everyEnvelopeContinuesThroughTheReversals() {
         for (shape in CowboyEnvelope.entries) {
             val settings = CowboySettings(speed = 0.25, envelope = shape,
-                envelopeDepth = 1.0, squeezeStrength = 0.0)
+                envelopeDepth = 1.0, tightnessStrength = 0.0)
             val engine = CowboyWaveform(settings)
             run(engine, settings, 20.0)
             repeat(160) {
@@ -189,10 +187,11 @@ class CowboyWaveformTest {
 
     @Test fun malformedSettingsFailQuietlyAndRecover() {
         val settings = CowboySettings(level = Double.NaN, glideStrength = Double.POSITIVE_INFINITY,
-            squeezeStrength = Double.NaN, speed = Double.NaN, start = Double.NaN,
+            tightnessStrength = Double.NaN, speed = Double.NaN, start = Double.NaN,
             end = Double.NEGATIVE_INFINITY, frequencyLow = Double.NaN,
-            frequencyHigh = Double.POSITIVE_INFINITY, squeezeOffset = Double.NaN,
-            squeezeFrequency = Double.NaN, envelopeDepth = Double.NaN, squeezeDepth = Double.NaN,
+            frequencyHigh = Double.POSITIVE_INFINITY, tightnessOffset = Double.NaN,
+            tightnessFrequency = Double.NaN, envelopeDepth = Double.NaN, tightnessDepth = Double.NaN,
+            turnaroundTime = Double.NaN,
             speedTransition = Double.NaN, speedVariation = Double.NaN, variationPeriod = Double.NaN)
         val engine = CowboyWaveform(settings)
         val f = engine.step(0.025, settings, Double.NaN)
@@ -210,11 +209,12 @@ class CowboyWaveformTest {
             if (i % 83 == 0) settings = settings.copy(
                 start = random.nextDouble(), end = random.nextDouble(),
                 speed = random.nextDouble(0.005, 3.0), level = random.nextDouble(),
-                glideStrength = random.nextDouble(), squeezeStrength = random.nextDouble(),
-                squeezeOffset = random.nextDouble(-0.5, 0.5),
+                glideStrength = random.nextDouble(), tightnessStrength = random.nextDouble(0.0, 4.0),
+                tightnessOffset = random.nextDouble(-0.5, 0.5),
                 frequencyLow = random.nextDouble(), frequencyHigh = random.nextDouble(),
-                squeezeFrequency = random.nextDouble(), envelope = CowboyEnvelope.entries.random(random),
-                envelopeDepth = random.nextDouble(), squeezeDepth = random.nextDouble())
+                tightnessFrequency = random.nextDouble(), envelope = CowboyEnvelope.entries.random(random),
+                envelopeDepth = random.nextDouble(), tightnessDepth = random.nextDouble(),
+                turnaroundTime = random.nextDouble(0.02, 1.0))
             val frame = engine.step(0.025, settings, random.nextDouble(0.1, 1.0))
             for (v in listOf(frame.ampA, frame.ampB, frame.freqA, frame.freqB)) {
                 assertTrue(v.isFinite() && v in 0f..1f)
@@ -222,26 +222,124 @@ class CowboyWaveformTest {
             assertTrue(frame.ampA <= settings.level.toFloat() + 1e-6f)
             assertTrue(frame.ampB <= settings.level.toFloat() + 1e-6f)
             assertTrue(frame.glidePosition in -1e-10..1.0000000001)
-            assertTrue(frame.squeezePosition in -1e-10..1.0000000001)
+            assertTrue(frame.tightnessPosition in -1e-10..1.0000000001)
         }
     }
 
+    @Test fun repeatedStrokesReachBothEndsAndReverseWithoutJumpingBack() {
+        // 1.1 seconds per stroke, matching the reported setup.
+        val settings = CowboySettings(speed = 1.0 / 2.2, tightnessStrength = 0.0)
+        val engine = CowboyWaveform(settings)
+        repeat(4) {
+            var previous = 0.0
+            repeat(44) {
+                val f = engine.step(0.025, settings, 0.5)
+                assertTrue(f.glidePosition >= previous - 1e-8)
+                assertTrue(f.glidePosition - previous < 0.04)
+                previous = f.glidePosition
+            }
+            assertEquals(1.0, previous, 1e-8)
+            repeat(44) {
+                val f = engine.step(0.025, settings, 0.5)
+                assertTrue(f.glidePosition <= previous + 1e-8)
+                assertTrue(previous - f.glidePosition < 0.04)
+                previous = f.glidePosition
+            }
+            assertEquals(0.0, previous, 1e-8)
+        }
+    }
+
+    @Test fun turningZoneDoesNotExpandIntoALongDwellAtLowSpeed() {
+        val settings = CowboySettings(speed = 0.05, tightnessStrength = 0.0)
+        val engine = CowboyWaveform(settings)
+        var nearEnd = 0
+        repeat(800) {
+            val p = engine.step(0.025, settings, 0.5).glidePosition
+            if (p < 0.01 || p > 0.99) nearEnd++
+        }
+        // Less than 5% of the round trip within 1% of the endpoints.
+        // The original whole-stroke cosine spends about 13% there.
+        assertTrue(nearEnd < 40)
+    }
+
+    @Test fun previewReportsBothDirectionsAndKeepsPositionOnResume() {
+        val settings = CowboySettings(speed = 0.25, tightnessStrength = 0.0)
+        val engine = CowboyWaveform(settings)
+        val outward = run(engine, settings, 1.0)
+        assertEquals(0.5, outward.glidePosition, 1e-8)
+        assertEquals(CowboyDirection.TOWARD_B, outward.direction)
+        val back = run(engine, settings, 2.0)
+        assertEquals(0.5, back.glidePosition, 1e-8)
+        assertEquals(CowboyDirection.TOWARD_A, back.direction)
+        val paused = engine.step(0.0, settings, 0.5)
+        assertEquals(back.glidePosition, paused.glidePosition, 0.0)
+        assertEquals(back.direction, paused.direction)
+        assertEquals(0f, paused.ampA, 0f)
+        assertEquals(0f, paused.ampB, 0f)
+    }
+
+    @Test fun reversedEndpointsReverseTheReportedTravelDirection() {
+        val settings = CowboySettings(start = 1.0, end = 0.0, speed = 0.25, tightnessStrength = 0.0)
+        val engine = CowboyWaveform(settings)
+        assertEquals(CowboyDirection.TOWARD_A, run(engine, settings, 1.0).direction)
+        assertEquals(CowboyDirection.TOWARD_B, run(engine, settings, 2.0).direction)
+    }
+
+    @Test fun tightnessCanDominateTheBlendWithoutExceedingTheLevelCeiling() {
+        val equal = CowboySettings(start = 0.5, end = 0.5, tightnessOffset = 0.0,
+            tightnessStrength = 1.0, tightnessFrequency = 0.2, tightnessDepth = 0.0)
+        val stronger = equal.copy(tightnessStrength = CowboySettings.MAX_TIGHTNESS)
+        val a = run(CowboyWaveform(equal), equal, 10.0)
+        val b = run(CowboyWaveform(stronger), stronger, 10.0)
+        assertEquals(0.475, a.freqA.toDouble(), 1e-6)
+        assertEquals(0.31, b.freqA.toDouble(), 1e-6)
+        assertTrue(abs(b.freqA - 0.2f) < abs(a.freqA - 0.2f))
+        assertEquals(a.ampA, b.ampA, 1e-6f)
+        assertTrue(b.ampA <= stronger.level && b.ampB <= stronger.level)
+    }
+
+    @Test fun tightnessOnlyRetainsASustainedBaseAtBothReversals() {
+        val settings = CowboySettings(speed = 0.25, glideStrength = 0.0,
+            tightnessStrength = 4.0, tightnessDepth = 1.0)
+        val engine = CowboyWaveform(settings)
+        run(engine, settings, 20.0)
+        repeat(320) {
+            val f = engine.step(0.025, settings, 0.5)
+            assertTrue(maxOf(f.ampA, f.ampB) > 0.25f)
+        }
+    }
+
+    @Test fun firstApkSettingsLoadUnderTheNewTightnessName() {
+        val old = CowboySettingsAdapter.deserialise("""{
+            "squeezeStrength":1.0,"squeezeOffset":-0.2,
+            "squeezeFrequency":0.3,"squeezeDepth":0.8
+        }""")
+        assertEquals(1.0, old.tightnessStrength, 0.0)
+        assertEquals(-0.2, old.tightnessOffset, 0.0)
+        assertEquals(0.3, old.tightnessFrequency, 0.0)
+        assertEquals(0.8, old.tightnessDepth, 0.0)
+        assertEquals(0.12, old.turnaroundTime, 0.0)
+        val saved = CowboySettingsAdapter.serialise(old)
+        assertTrue(saved.contains("squeezeStrength"))
+        assertEquals(old, CowboySettingsAdapter.deserialise(saved))
+    }
+
     @Test fun settingsRoundTripAndMissingFieldsUseDefaults() {
-        val value = CowboySettings(speed = 0.012, squeezeOffset = -0.2, envelope = CowboyEnvelope.DIP)
+        val value = CowboySettings(speed = 0.012, tightnessOffset = -0.2, envelope = CowboyEnvelope.DIP)
         assertEquals(value, CowboySettingsAdapter.deserialise(CowboySettingsAdapter.serialise(value)))
         val old = CowboySettingsAdapter.deserialise("{\"speed\":0.02,\"futureOption\":42}")
         assertEquals(0.02, old.speed, 0.0)
-        assertEquals(CowboySettings().squeezeStrength, old.squeezeStrength, 0.0)
+        assertEquals(CowboySettings().tightnessStrength, old.tightnessStrength, 0.0)
     }
 
     @Test fun alternatingModeCanPresentEachFrequencyInsteadOfAlwaysAveraging() {
         val settings = CowboySettings(speed = 0.05, mix = CowboyMix.ALTERNATING,
-            alternationRate = 2.0, squeezeStrength = 0.5, squeezeDepth = 0.0)
+            alternationRate = 2.0, tightnessStrength = 0.5, tightnessDepth = 0.0)
         val engine = CowboyWaveform(settings)
         run(engine, settings, 20.0)
-        val squeeze = run(engine, settings, 0.25)
-        assertEquals(settings.squeezeFrequency, squeeze.freqA.toDouble(), 1e-6)
-        assertEquals(settings.squeezeFrequency, squeeze.freqB.toDouble(), 1e-6)
+        val tightness = run(engine, settings, 0.25)
+        assertEquals(settings.tightnessFrequency, tightness.freqA.toDouble(), 1e-6)
+        assertEquals(settings.tightnessFrequency, tightness.freqB.toDouble(), 1e-6)
         val glide = run(engine, settings, 0.25)
         assertEquals(0.5 + 0.5 * glide.glidePosition, glide.freqA.toDouble(), 1e-6)
         assertEquals(0.48 + 0.52 * glide.glidePosition, glide.freqB.toDouble(), 1e-6)
@@ -249,7 +347,7 @@ class CowboyWaveformTest {
 
     @Test fun alternatingComponentsStayBoundedAndDoNotInsertTotalSilence() {
         val settings = CowboySettings(mix = CowboyMix.ALTERNATING, alternationRate = 8.0,
-            squeezeStrength = 0.5, squeezeOffset = 0.5)
+            tightnessStrength = 0.5, tightnessOffset = 0.5)
         val engine = CowboyWaveform(settings)
         run(engine, settings, 5.0)
         repeat(4000) {
