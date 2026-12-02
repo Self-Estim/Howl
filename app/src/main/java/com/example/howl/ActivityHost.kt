@@ -36,6 +36,7 @@ import kotlin.random.Random
 
 enum class ActivityType(val displayName: String, val iconResId: Int) {
     LICKS("Infinite licks", R.drawable.grin_tongue) { override fun create() = LickActivity() },
+    COWBOY("Cowboy", R.drawable.cow) { override fun create() = CowboyActivity() },
     PENETRATION("Penetration", R.drawable.rocket) { override fun create() = PenetrationActivity() },
     VIBRATOR("Sliding vibrator", R.drawable.vibration) { override fun create() = VibroActivity() },
     MILKMASTER("Milkmaster 3000", R.drawable.cow) { override fun create() = MilkerActivity() },
@@ -127,13 +128,16 @@ object ActivityHost : PulseSource {
 
     fun randomActivityType(avoid: ActivityType? = null): ActivityType {
         val excluded = Prefs.activityExcludedFromRandom.value
-        val candidates = ActivityType.entries.filter {
+        val eligible = ActivityType.entries.filter {
+            it != ActivityType.COWBOY || Prefs.activityCowboyRandomEnabled.value
+        }
+        val candidates = eligible.filter {
             it !in excluded && it != avoid
         }
         // Fallback: If everything is excluded, pick anything EXCEPT the 'avoid' type if possible
         return candidates.randomOrNull()
-            ?: ActivityType.entries.filter { it != avoid }.randomOrNull()
-            ?: ActivityType.entries.random()
+            ?: eligible.filter { it != avoid }.randomOrNull()
+            ?: eligible.random()
     }
 
     fun randomActivity() {
@@ -146,7 +150,12 @@ class ActivityHostViewModel : ViewModel() {
     fun toggleExclusion(type: ActivityType) {
         val currentExcluded = Prefs.activityExcludedFromRandom.value.toMutableList()
 
-        if (type in currentExcluded) {
+        if (type == ActivityType.COWBOY) {
+            val wasEnabled = Prefs.activityCowboyRandomEnabled.value
+            if (wasEnabled) currentExcluded.add(type) else currentExcluded.remove(type)
+            Prefs.activityCowboyRandomEnabled.value = !wasEnabled
+            Prefs.activityCowboyRandomEnabled.save()
+        } else if (type in currentExcluded) {
             currentExcluded.remove(type)
         } else {
             currentExcluded.add(type)
@@ -177,7 +186,10 @@ fun ActivityHostPanel(
     val currentInstance = currentState.instance
     val activityChangeProbability by Prefs.activityChangeProbability.collectAsStateWithLifecycle()
     val waveformMode by Prefs.activityWaveformMode.collectAsStateWithLifecycle()
-    val excludedActivities by Prefs.activityExcludedFromRandom.collectAsStateWithLifecycle()
+    val savedExclusions by Prefs.activityExcludedFromRandom.collectAsStateWithLifecycle()
+    val cowboyRandomEnabled by Prefs.activityCowboyRandomEnabled.collectAsStateWithLifecycle()
+    val excludedActivities = if (cowboyRandomEnabled) savedExclusions
+        else savedExclusions + ActivityType.COWBOY
     val playerState by Player.playerState.collectAsStateWithLifecycle()
     val isPlaying = playerState.isPlaying && playerState.activePulseSource == ActivityHost
     val excludedColor = MaterialTheme.colorScheme.error
