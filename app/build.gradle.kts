@@ -14,8 +14,8 @@ android {
         applicationId = "com.example.howl.waveform"
         minSdk = 26
         targetSdk = 37
-        versionCode = 211
-        versionName = "2.1.1-waveform-cowboy"
+        versionCode = 212
+        versionName = "2.1.1-waveform-cowboy.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
