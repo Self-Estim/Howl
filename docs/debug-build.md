@@ -1,4 +1,45 @@
-# Combined debug app
+# Debug app builds
+
+## Watch controller validation build 213
+
+The isolated validation branch is `codex/wear-controller-waveform`, based on combined
+baseline `ec85b8c`. The shared `codex/enhanced-activity-waveforms` branch remains at
+build 212. The independent contribution branch is `codex/wear-controller`, based on
+original snapshot `9a17d10`, without Smooth, Cowboy, or fork packaging changes.
+
+The phone app remains **Waveform**, package `com.example.howl.waveform`, version code
+**213**, version name **2.1.1-waveform-watch.1**. The watch launcher is **Control**,
+version code **1**, version name **0.1.0**, with the same application ID and signing
+certificate as the phone. The validation branch sets `controllerApplicationId` in
+`gradle.properties`; the upstream contribution defaults to `com.example.howl`.
+
+Build both artifacts with the original signing environment. Named copies are kept
+under the ignored `.waveform-tools/artifacts/` directory as
+`Waveform-Watch-213-debug.apk` and `Control-Waveform-1-debug.apk`. Do not install the
+upstream-compatible phone APK as a Waveform update. APKs, SDK files, screenshots,
+and tool logs are not committed or published.
+
+The updated combined JVM suite passes **83 tests**: the previous 43, eight phone
+watch-control tests, and 32 shared contract/client tests. Both apps build and watch
+lint passes. All six watch UI tests passed on a Wear OS 5 (API 34) small round emulator at 192dp, including 1.3x fonts and an explicit three-digit overflow check.
+Both app signatures verify with the same certificate as build 212:
+`7592e9e06e0de6a698ac82a658097909cae1458d03ba252308128d645af3cf56` (SHA-256).
+
+See [watch setup and device checks](watch-controller.md) and the
+[reusable interface](controller-interface.md). Enable **Allow paired watch control**
+on the phone. For Play while the phone app is closed/locked, Android 12+ requires
+unrestricted battery use; otherwise the watch asks you to open the phone. No paid
+Google developer account or Cloud project is needed for ADB installation.
+
+Physical Pixel Watch 4 / Galaxy S23 Ultra / output-device acceptance is still pending.
+The external Aikido scanner is unavailable; no source has been sent for external scanning.
+
+## Artifact checksums (watch build 213)
+
+- **Waveform-Watch-213-debug.apk**: 19256759 bytes; SHA-256 `3B5804D525E1C57056F21FAA2AF62978C818E984D109AB13C50566BD75493EE2`.
+- **Control-Waveform-1-debug.apk**: 31309963 bytes; SHA-256 `CA62596598EFC1FBFF2FD6BEC4F90DB3F26A20AD8478567947B0AA49A75EFF25`.
+
+## Historical combined build 212
 
 The combined branch is `codex/enhanced-activity-waveforms`. It includes the
 existing optional Activity smoothing and the independently developed Cowboy

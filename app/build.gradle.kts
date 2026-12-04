@@ -14,8 +14,8 @@ android {
         applicationId = "com.example.howl.waveform"
         minSdk = 26
         targetSdk = 37
-        versionCode = 212
-        versionName = "2.1.1-waveform-cowboy.2"
+        versionCode = 213
+        versionName = "2.1.1-waveform-watch.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -39,6 +39,8 @@ android {
 }
 
 dependencies {
+    implementation(project(":controller-core"))
+    implementation(libs.play.services.wearable)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.activity.compose)
