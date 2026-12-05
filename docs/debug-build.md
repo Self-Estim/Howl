@@ -25,13 +25,16 @@ lint passes. All six watch UI tests passed on a Wear OS 5 (API 34) small round e
 Both app signatures verify with the same certificate as build 212:
 `7592e9e06e0de6a698ac82a658097909cae1458d03ba252308128d645af3cf56` (SHA-256).
 
-See [watch setup and device checks](watch-controller.md) and the
+Start with the **[illustrated installation guide](watch-installation.md)** for the exact delivered
+filenames, watch menus, pairing/connect commands, and the phone's watch-control switch.
+See [watch controls and device checks](watch-controller.md) and the
 [reusable interface](controller-interface.md). Enable **Allow paired watch control**
 on the phone. For Play while the phone app is closed/locked, Android 12+ requires
 unrestricted battery use; otherwise the watch asks you to open the phone. No paid
 Google developer account or Cloud project is needed for ADB installation.
 
-Physical Pixel Watch 4 / Galaxy S23 Ultra / output-device acceptance is still pending.
+The user reports successful installation and basic watch control on Pixel Watch 4 / Galaxy S23
+Ultra. The full physical acceptance checklist and output-device verification remain pending.
 The external Aikido scanner is unavailable; no source has been sent for external scanning.
 
 ## Artifact checksums (watch build 213)

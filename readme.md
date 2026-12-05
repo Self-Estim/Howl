@@ -30,6 +30,10 @@ The combined test build also includes [Cowboy](docs/cowboy-activity.md), an
 experimental Activity with continuous travel and live texture controls.
 See [debug build notes](docs/debug-build.md) for the combined APK's identity.
 
+For the paired Wear OS controller, use the **[illustrated phone and watch installation
+guide](docs/watch-installation.md)**. It covers both APKs, Pixel Watch developer menus,
+computer pairing, and enabling watch control inside Waveform.
+
 Fork builds install as **Waveform** (`com.example.howl.waveform`), so the
 official Howl and this fork can coexist. Settings, permissions, and imported-file
 access are separate; configure the fork independently. Disconnect the Coyote

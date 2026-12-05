@@ -23,20 +23,21 @@ The initial target is Pixel Watch 4 with a Galaxy S23 Ultra; the watch minimum i
 
 ## Installation and privacy
 
+For installation without developer experience, follow the **[illustrated phone and watch setup
+guide](watch-installation.md)**. It identifies the delivered APK filenames, shows the watch menus
+and phone switches, and uses prompts for addresses rather than command placeholders.
+
 Install the phone and watch debug APKs built with **matching application IDs and certificates**.
 For the independent Waveform fork both IDs must be `com.example.howl.waveform`. Keep its existing
 phone signing key: do not uninstall the phone app, replace its keystore, or install an upstream
 `com.example.howl` APK over it. Check the certificates before attempting an update.
 
-1. Install the phone APK as an in-place update.
-2. On the watch, enable developer options and wireless debugging. Pair the development computer
-   with `adb pair <watch-address>:<pairing-port>`, then connect using the debugging address/port.
-3. Install `wear/build/outputs/apk/debug/wear-debug.apk` on the watch using
-   `adb -s <watch-serial> install -r <apk-path>`. Use explicit device serials when both devices connect.
-4. On the phone, open Settings > Remote access and enable **Allow paired watch control**.
-   Network remote access is a separate setting and need not be enabled.
-5. Select a source on the phone, open **Control** on the watch, and perform the physical checks below.
-   Disable wireless debugging after installation if no longer needed.
+The short developer sequence is: update the phone in place; enable watch developer options and
+wireless debugging; pair with the pairing port; connect with the separate connection port; install
+the watch APK using an explicit device serial; enable **Allow paired watch control** inside
+Waveform's **Settings → Remote access**; choose a phone source and open **Control** on the watch.
+The build output `wear/build/outputs/apk/debug/wear-debug.apk` is renamed in the distribution;
+use the delivered filename from the illustrated guide. Disable debugging after installation.
 
 On Android 12+, resuming playback from the background requires an OS exemption. For watch **Play**
 with the phone closed/locked, use **Phone battery settings** and allow unrestricted battery use
@@ -57,6 +58,12 @@ App/activity names are omitted from controller responses by default. The phone s
 generic. File titles are never included. Disabling either setting revokes the session. Reopening
 the watch, losing connectivity, or a revoked session clears cached names, link mode, and pending
 commands. Android's own system package/settings screens can still identify installed packages.
+
+Watch control is an explicit opt-in and remains off on a fresh installation. The listener is
+restricted by Wear OS's matching application ID and signing certificate; enabling it does not
+enable the separate HTTP API or give arbitrary nearby watches access. Users without a watch
+need not configure anything. An enabled paired controller can adjust power and resume a ready
+source, so its permission should be a deliberate choice even when names stay hidden.
 
 ## Build and contribution separation
 
@@ -112,7 +119,9 @@ Both phone/watch pairs build independently. Six UI instrumentation tests pass on
 Wear OS 5 / API 34 emulator, including 192dp touch targets, stale/pending/disconnected controls,
 Play/Unmute states and a fully rendered three-digit value at 1.3x font scale. The overflow assertion
 was observed failing before the numeric-column fix and passing after it. Watch lint passes.
-Physical phone/watch communication and output-device checks remain pending.
+The user has reported successful installation and operation on the physical Pixel Watch 4 and
+Galaxy S23 Ultra. This confirms basic phone/watch communication; the complete acceptance checklist,
+including output-device behavior, disconnects and reconnection, has not been recorded as passed.
 Sources: [Data Layer overview](https://developer.android.com/training/wearables/data/overview),
 [MessageClient](https://developer.android.com/training/wearables/data/client-types),
 [watch debugging](https://developer.android.com/training/wearables/get-started/debugging),
